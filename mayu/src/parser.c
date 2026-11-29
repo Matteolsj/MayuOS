@@ -1,0 +1,221 @@
+#include <stdio.h>
+#include <stdbool.h>
+#include <limits.h>
+#include "parser.h"
+
+static void parser_advance(Parser* parser) {
+    parser->token = lexer_next_token(parser->lexer);
+}
+
+void parser_init(Parser* parser, Lexer* lexer) {
+    parser->lexer = lexer;
+    parser_advance(parser);
+}
+
+static bool parser_match(Parser* parser, TokenType type) {
+    if (parser->token.type == type) {
+        parser_advance(parser);
+        return true;
+    } else {
+        return false;
+    }
+}
+
+static bool parser_consume(Parser* parser, TokenType type) {
+    if (parser_match(parser, type)) {
+        return true;
+    }
+
+    fprintf(stderr,
+        "Syntax error at line %zu, column %zu: expected %s, got %s.\n",
+        parser->token.line,
+        parser->token.column,
+        token_type_name(type),
+        token_type_name(parser->token.type)
+    );
+
+    return false;
+}
+
+static AstNode* parse_expression(Parser* parser);
+
+static AstNode* parse_primary(Parser* parser) {
+    Token token = parser->token;
+
+    if (token.type == TOKEN_INTEGER) {
+        int value = 0;
+
+        for (size_t i = 0; i < token.length; i++) {
+            char c = parser->lexer->source[token.start + i];
+
+            int digit = c - '0';
+
+            if (value > (INT_MAX - digit) / 10) {
+                fprintf(stderr,
+                    "Integer literal out of range at line %zu, column %zu.\n",
+                    token.line,
+                    token.column + i
+                );
+                return NULL;
+            }
+
+            value = value * 10 + digit;
+        }
+
+        AstNode* node = ast_new_integer(value);
+
+        if (node == NULL) {
+            fprintf(stderr,
+                "Memory allocation failed at line %zu, column %zu.\n",
+                token.line,
+                token.column
+            );
+            return NULL;
+        }
+
+        parser_advance(parser);
+
+        return node;
+    } else if (token.type == TOKEN_LEFT_PAREN) {
+        parser_advance(parser);
+
+        AstNode* expression = parse_expression(parser);
+
+        if (expression == NULL) {
+            return NULL;
+        }
+
+        if (!parser_consume(parser, TOKEN_RIGHT_PAREN)) {
+            ast_free(expression);
+            return NULL;
+        }
+
+        return expression;
+    } else {
+        fprintf(stderr,
+        "Syntax error at line %zu, column %zu:\n Expected an expression (integer or '('), got %s.\n",
+            token.line,
+            token.column,
+            token_type_name(token.type)
+        );
+        return NULL;
+    }
+}
+
+static AstNode* parse_term(Parser* parser) {
+    AstNode* left = parse_primary(parser);
+
+    if (left == NULL) {
+        return NULL;
+    }
+
+    while (parser->token.type == TOKEN_SLASH || parser->token.type == TOKEN_STAR) {
+        Token operator_token = parser->token;
+        TokenType type = operator_token.type;
+
+        parser_advance(parser);
+        AstNode* right = parse_primary(parser);
+
+        if (right == NULL) {
+            ast_free(left);
+            return NULL;
+        }
+
+        AstOperator op;
+
+        if (type == TOKEN_STAR) {
+            op = AST_OP_MULTIPLY;
+        } else {
+            op = AST_OP_DIVIDE;
+        }
+
+        AstNode* binary = ast_new_binary(op, left, right);
+
+        if (binary == NULL) {
+            ast_free(left);
+            ast_free(right);
+            
+            fprintf(stderr,
+                "Memory allocation failed at line %zu, column %zu.\n",
+                operator_token.line,
+                operator_token.column
+            );
+
+            return NULL;
+        }
+
+        left = binary;
+    }
+
+    return left;
+}
+
+static AstNode* parse_expression(Parser* parser) {
+    AstNode* left = parse_term(parser);
+
+    if (left == NULL) {
+        return NULL;
+    }
+
+    while (parser->token.type == TOKEN_PLUS || parser->token.type == TOKEN_MINUS) {
+        Token operator_token = parser->token;
+        TokenType type = operator_token.type;
+
+        parser_advance(parser);
+        AstNode* right = parse_term(parser);
+
+        if (right == NULL) {
+            ast_free(left);
+            return NULL;
+        }
+
+        AstOperator op;
+
+        if (type == TOKEN_PLUS) {
+            op = AST_OP_ADD;
+        } else {
+            op = AST_OP_SUBTRACT;
+        }
+
+        AstNode* binary = ast_new_binary(op, left, right);
+
+        if (binary == NULL) {
+            ast_free(left);
+            ast_free(right);
+            
+            fprintf(stderr,
+                "Memory allocation failed at line %zu, column %zu.\n",
+                operator_token.line,
+                operator_token.column
+            );
+
+            return NULL;
+        }
+
+        left = binary;
+    }
+
+    return left;
+}
+
+AstNode* parser_parse(Parser* parser) {
+    AstNode* root = parse_expression(parser);
+
+    if (root == NULL) {
+        return NULL;
+    }
+
+    if (parser->token.type != TOKEN_EOF) {
+        fprintf(stderr,
+            "Syntax error at line %zu, column %zu: unexpected token %s.\n",
+            parser->token.line,
+            parser->token.column,
+            token_type_name(parser->token.type)
+        );
+
+        ast_free(root);
+        return NULL;
+    }
+
+    return root;
+}
