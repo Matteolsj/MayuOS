@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include <stdbool.h>
-#include <limits.h>
+#include <stdint.h>
 #include "parser.h"
 
 static void parser_advance(Parser* parser) {
@@ -43,16 +43,16 @@ static AstNode* parse_primary(Parser* parser) {
     Token token = parser->token;
 
     if (token.type == TOKEN_INTEGER) {
-        int value = 0;
+        uintmax_t value = 0;
 
         for (size_t i = 0; i < token.length; i++) {
             char c = parser->lexer->source[token.start + i];
 
-            int digit = c - '0';
+            uintmax_t digit = c - '0';
 
-            if (value > (INT_MAX - digit) / 10) {
+            if (value > (UINTMAX_MAX - digit) / 10) {
                 fprintf(stderr,
-                    "Integer literal out of range at line %zu, column %zu.\n",
+                    "Integer literal exceeds maximum supported magnitude at line %zu, column %zu.\n",
                     token.line,
                     token.column + i
                 );
@@ -102,8 +102,46 @@ static AstNode* parse_primary(Parser* parser) {
     }
 }
 
+static AstNode* parse_unary(Parser* parser) {
+    Token token = parser->token;
+
+    if ((token.type != TOKEN_PLUS) && (token.type != TOKEN_MINUS)) {
+        return parse_primary(parser);
+    }
+
+    parser_advance(parser);
+
+    AstNode* operand = parse_unary(parser);
+
+    if (operand == NULL) {
+        return NULL;
+    }
+
+    AstUnaryOperator op;
+
+    if (token.type == TOKEN_PLUS) {
+        op = AST_UNARY_OP_PLUS;
+    } else {
+        op = AST_UNARY_OP_NEGATE;
+    }
+
+    AstNode* node = ast_new_unary(op, operand);
+
+    if (node == NULL) {
+        fprintf(stderr,
+            "Memory allocation failed at line %zu, column %zu.\n",
+            token.line,
+            token.column
+        );
+        ast_free(operand);
+        return NULL;
+    }
+
+    return node;
+}
+
 static AstNode* parse_term(Parser* parser) {
-    AstNode* left = parse_primary(parser);
+    AstNode* left = parse_unary(parser);
 
     if (left == NULL) {
         return NULL;
@@ -114,7 +152,7 @@ static AstNode* parse_term(Parser* parser) {
         TokenType type = operator_token.type;
 
         parser_advance(parser);
-        AstNode* right = parse_primary(parser);
+        AstNode* right = parse_unary(parser);
 
         if (right == NULL) {
             ast_free(left);

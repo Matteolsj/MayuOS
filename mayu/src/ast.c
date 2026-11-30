@@ -1,7 +1,7 @@
 #include <stdlib.h>
 #include "ast.h"
 
-AstNode* ast_new_integer(int value) {
+AstNode* ast_new_integer(uintmax_t value) {
     AstNode* node = malloc(sizeof(AstNode));
     
     if (node == NULL) {
@@ -14,7 +14,7 @@ AstNode* ast_new_integer(int value) {
     return node;
 }
 
-AstNode *ast_new_binary(AstOperator op, AstNode* left, AstNode* right){
+AstNode *ast_new_binary(AstOperator op, AstNode* left, AstNode* right) {
     AstNode* node = malloc(sizeof(AstNode));
 
     if (node == NULL) {
@@ -29,7 +29,21 @@ AstNode *ast_new_binary(AstOperator op, AstNode* left, AstNode* right){
     return node;
 }
 
-void ast_free(AstNode* node){
+AstNode* ast_new_unary(AstUnaryOperator op, AstNode* operand) {
+    AstNode* node = malloc(sizeof(AstNode));
+
+    if (node == NULL) {
+        return NULL;
+    }
+
+    node->type = AST_UNARY;
+    node->data.unary.op = op;
+    node->data.unary.operand = operand;
+
+    return node;
+}
+
+void ast_free(AstNode* node) {
     if (node == NULL) {
         return;
     }
@@ -37,6 +51,8 @@ void ast_free(AstNode* node){
     if (node->type == AST_BINARY) {
         ast_free(node->data.binary.left);
         ast_free(node->data.binary.right);
+    } else if (node->type == AST_UNARY) {
+        ast_free(node->data.unary.operand);
     }
 
     free(node);

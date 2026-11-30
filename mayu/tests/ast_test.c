@@ -57,9 +57,54 @@ static void test_ast_free(void)
     ast_free(NULL);
 }
 
+static void test_ast_new_unary(void)
+{
+    AstNode* operand = ast_new_integer(42);
+
+    assert(operand != NULL);
+
+    AstNode* node = ast_new_unary(AST_UNARY_OP_NEGATE, operand);
+
+    assert(node != NULL);
+    assert(node->type == AST_UNARY);
+    assert(node->data.unary.op == AST_UNARY_OP_NEGATE);
+    assert(node->data.unary.operand == operand);
+    assert(node->data.unary.operand->data.value == 42);
+
+    ast_free(node);
+}
+
+static void test_ast_nested_unary(void)
+{
+    AstNode* left = ast_new_integer(1);
+    AstNode* right = ast_new_integer(2);
+
+    assert(left != NULL);
+    assert(right != NULL);
+
+    AstNode* binary = ast_new_binary(AST_OP_ADD, left, right);
+
+    assert(binary != NULL);
+
+    AstNode* unary = ast_new_unary(AST_UNARY_OP_NEGATE, binary);
+
+    assert(unary != NULL);
+    assert(unary->type == AST_UNARY);
+    assert(unary->data.unary.op == AST_UNARY_OP_NEGATE);
+
+    AstNode* operand = unary->data.unary.operand;
+
+    assert(operand->type == AST_BINARY);
+    assert(operand->data.binary.op == AST_OP_ADD);
+
+    ast_free(unary);
+}
+
 void ast_tests_run(void)
 {
     test_ast_new_integer();
     test_ast_new_binary();
     test_ast_free();
+    test_ast_new_unary();
+    test_ast_nested_unary();
 }
