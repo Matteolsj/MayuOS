@@ -4,7 +4,7 @@
 #include "lexer.h"
 
 static void expect_token(
-    Lexer *lexer,
+    Lexer* lexer,
     TokenType expected_type,
     size_t expected_start,
     size_t expected_length,

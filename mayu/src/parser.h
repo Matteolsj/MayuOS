@@ -9,8 +9,8 @@ typedef struct {
     Token token;
 } Parser;
 
-void parser_init(Parser *parser, Lexer *lexer);
+void parser_init(Parser* parser, Lexer* lexer);
 
-AstNode *parser_parse(Parser *parser);
+AstNode* parser_parse(Parser* parser);
 
 #endif

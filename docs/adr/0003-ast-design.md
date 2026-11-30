@@ -40,4 +40,4 @@ Integer literal magnitudes are currently stored as `uintmax_t`. The language-lev
 
 ## Notes
 
-The AST currently models the syntax needed by the expression parser. It is not yet a complete representation of the future Mayu language. Source-location metadata on AST nodes can be considered later if semantic diagnostics need to point back to the original source locations.
+The AST currently models the syntax needed by the expression parser. It is not yet a complete representation of the future Mayu language. Each node stores the source line and column of its integer literal or operator so semantic diagnostics can identify the relevant expression location. A future source manager may extend this representation with file identifiers and source spans.

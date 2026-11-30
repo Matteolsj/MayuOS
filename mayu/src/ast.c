@@ -1,7 +1,7 @@
 #include <stdlib.h>
 #include "ast.h"
 
-AstNode* ast_new_integer(uintmax_t value) {
+AstNode* ast_new_integer(uintmax_t value, SourceLocation location) {
     AstNode* node = malloc(sizeof(AstNode));
     
     if (node == NULL) {
@@ -9,12 +9,13 @@ AstNode* ast_new_integer(uintmax_t value) {
     }
 
     node->type = AST_INTEGER;
+    node->location = location;
     node->data.value = value;
 
     return node;
 }
 
-AstNode *ast_new_binary(AstOperator op, AstNode* left, AstNode* right) {
+AstNode* ast_new_binary(AstOperator op, AstNode* left, AstNode* right, SourceLocation location) {
     AstNode* node = malloc(sizeof(AstNode));
 
     if (node == NULL) {
@@ -22,6 +23,7 @@ AstNode *ast_new_binary(AstOperator op, AstNode* left, AstNode* right) {
     }
 
     node->type = AST_BINARY;
+    node->location = location;
     node->data.binary.op = op;
     node->data.binary.left = left;
     node->data.binary.right = right;
@@ -29,7 +31,7 @@ AstNode *ast_new_binary(AstOperator op, AstNode* left, AstNode* right) {
     return node;
 }
 
-AstNode* ast_new_unary(AstUnaryOperator op, AstNode* operand) {
+AstNode* ast_new_unary(AstUnaryOperator op, AstNode* operand, SourceLocation location) {
     AstNode* node = malloc(sizeof(AstNode));
 
     if (node == NULL) {
@@ -37,6 +39,7 @@ AstNode* ast_new_unary(AstUnaryOperator op, AstNode* operand) {
     }
 
     node->type = AST_UNARY;
+    node->location = location;
     node->data.unary.op = op;
     node->data.unary.operand = operand;
 

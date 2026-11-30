@@ -1,7 +1,7 @@
 #include <stdbool.h>
 #include "lexer.h"
 
-void lexer_init(Lexer *lexer, const char *source, size_t source_length){
+void lexer_init(Lexer* lexer, const char* source, size_t source_length){
     lexer->source = source;
     lexer->source_length = source_length;
     lexer->current = 0;
@@ -52,7 +52,7 @@ static char lexer_advance(Lexer* lexer){
     return current_char;
 }
 
-Token lexer_next_token(Lexer *lexer) {
+Token lexer_next_token(Lexer* lexer) {
     while (!lexer_is_at_end(lexer)) {
         char current_char = lexer_peek(lexer);
 
