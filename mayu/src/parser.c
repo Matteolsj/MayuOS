@@ -3,6 +3,13 @@
 #include <stdint.h>
 #include "parser.h"
 
+static SourceLocation source_location_from_token(Token token) {
+    SourceLocation location;
+    location.line = token.line;
+    location.column = token.column;
+    return location;
+}
+
 static void parser_advance(Parser* parser) {
     parser->token = lexer_next_token(parser->lexer);
 }
@@ -42,6 +49,8 @@ static AstNode* parse_expression(Parser* parser);
 static AstNode* parse_primary(Parser* parser) {
     Token token = parser->token;
 
+    SourceLocation location = source_location_from_token(token);
+
     if (token.type == TOKEN_INTEGER) {
         uintmax_t value = 0;
 
@@ -62,7 +71,7 @@ static AstNode* parse_primary(Parser* parser) {
             value = value * 10 + digit;
         }
 
-        AstNode* node = ast_new_integer(value);
+        AstNode* node = ast_new_integer(value, location);
 
         if (node == NULL) {
             fprintf(stderr,
@@ -105,6 +114,8 @@ static AstNode* parse_primary(Parser* parser) {
 static AstNode* parse_unary(Parser* parser) {
     Token token = parser->token;
 
+    SourceLocation location = source_location_from_token(token);
+
     if ((token.type != TOKEN_PLUS) && (token.type != TOKEN_MINUS)) {
         return parse_primary(parser);
     }
@@ -125,7 +136,7 @@ static AstNode* parse_unary(Parser* parser) {
         op = AST_UNARY_OP_NEGATE;
     }
 
-    AstNode* node = ast_new_unary(op, operand);
+    AstNode* node = ast_new_unary(op, operand, location);
 
     if (node == NULL) {
         fprintf(stderr,
@@ -151,6 +162,8 @@ static AstNode* parse_term(Parser* parser) {
         Token operator_token = parser->token;
         TokenType type = operator_token.type;
 
+        SourceLocation location = source_location_from_token(operator_token);
+
         parser_advance(parser);
         AstNode* right = parse_unary(parser);
 
@@ -167,7 +180,7 @@ static AstNode* parse_term(Parser* parser) {
             op = AST_OP_DIVIDE;
         }
 
-        AstNode* binary = ast_new_binary(op, left, right);
+        AstNode* binary = ast_new_binary(op, left, right, location);
 
         if (binary == NULL) {
             ast_free(left);
@@ -199,6 +212,8 @@ static AstNode* parse_expression(Parser* parser) {
         Token operator_token = parser->token;
         TokenType type = operator_token.type;
 
+        SourceLocation location = source_location_from_token(parser->token);
+
         parser_advance(parser);
         AstNode* right = parse_term(parser);
 
@@ -215,7 +230,7 @@ static AstNode* parse_expression(Parser* parser) {
             op = AST_OP_SUBTRACT;
         }
 
-        AstNode* binary = ast_new_binary(op, left, right);
+        AstNode* binary = ast_new_binary(op, left, right, location);
 
         if (binary == NULL) {
             ast_free(left);

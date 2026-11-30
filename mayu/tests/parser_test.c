@@ -85,6 +85,17 @@ static void expect_parse_error(const char *source)
     close(saved_stderr);
 }
 
+static void expect_source_location(
+    const AstNode *node,
+    size_t expected_line,
+    size_t expected_column
+)
+{
+    assert(node != NULL);
+    assert(node->location.line == expected_line);
+    assert(node->location.column == expected_column);
+}
+
 static void test_parser_init_integer(void)
 {
     const char source[] = "69";
@@ -557,6 +568,61 @@ static void test_parse_missing_unary_operand_after_division(void)
     expect_parse_error("1 / +");
 }
 
+static void test_parse_source_locations(void)
+{
+    AstNode *root = parse_source("10 * 20 / 5 + 3 - 1");
+
+    expect_binary(root, AST_OP_SUBTRACT);
+    expect_source_location(root, 1, 17);
+
+    AstNode *addition = root->data.binary.left;
+
+    expect_binary(addition, AST_OP_ADD);
+    expect_source_location(addition, 1, 13);
+
+    AstNode *division = addition->data.binary.left;
+
+    expect_binary(division, AST_OP_DIVIDE);
+    expect_source_location(division, 1, 9);
+
+    AstNode *multiplication = division->data.binary.left;
+
+    expect_binary(multiplication, AST_OP_MULTIPLY);
+    expect_source_location(multiplication, 1, 4);
+
+    expect_integer(multiplication->data.binary.left, 10);
+    expect_source_location(multiplication->data.binary.left, 1, 1);
+
+    expect_integer(multiplication->data.binary.right, 20);
+    expect_source_location(multiplication->data.binary.right, 1, 6);
+
+    expect_integer(division->data.binary.right, 5);
+    expect_source_location(division->data.binary.right, 1, 11);
+
+    expect_integer(addition->data.binary.right, 3);
+    expect_source_location(addition->data.binary.right, 1, 15);
+
+    expect_integer(root->data.binary.right, 1);
+    expect_source_location(root->data.binary.right, 1, 19);
+
+    ast_free(root);
+}
+
+static void test_parse_unary_source_location(void)
+{
+    AstNode *root = parse_source("\n  -42");
+
+    expect_unary(root, AST_UNARY_OP_NEGATE);
+    expect_source_location(root, 2, 3);
+
+    AstNode *operand = root->data.unary.operand;
+
+    expect_integer(operand, 42);
+    expect_source_location(operand, 2, 4);
+
+    ast_free(root);
+}
+
 void parser_tests_run(void)
 {
     test_parser_init_integer();
@@ -599,4 +665,6 @@ void parser_tests_run(void)
     test_parse_missing_unary_plus_operand();
     test_parse_missing_unary_operand_after_multiplication();
     test_parse_missing_unary_operand_after_division();
+    test_parse_source_locations();
+    test_parse_unary_source_location();
 }
