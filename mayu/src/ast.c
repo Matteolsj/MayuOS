@@ -15,7 +15,7 @@ AstNode* ast_new_integer(uintmax_t value, SourceLocation location) {
     return node;
 }
 
-AstNode *ast_new_binary(AstOperator op, AstNode* left, AstNode* right, SourceLocation location) {
+AstNode* ast_new_binary(AstOperator op, AstNode* left, AstNode* right, SourceLocation location) {
     AstNode* node = malloc(sizeof(AstNode));
 
     if (node == NULL) {

@@ -19,8 +19,8 @@ typedef struct {
 Initializes a lexer.
 The source must remain valid while the lexer is in use!
 */
-void lexer_init(Lexer *lexer, const char *source, size_t source_length);
+void lexer_init(Lexer* lexer, const char* source, size_t source_length);
 
-Token lexer_next_token(Lexer *lexer);
+Token lexer_next_token(Lexer* lexer);
 
 #endif

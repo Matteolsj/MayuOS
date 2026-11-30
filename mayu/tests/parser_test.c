@@ -9,7 +9,7 @@
 #include "parser.h"
 
 static void expect_current_token(
-    Parser *parser,
+    Parser* parser,
     TokenType expected_type,
     size_t expected_start,
     size_t expected_length,
@@ -24,7 +24,7 @@ static void expect_current_token(
     assert(parser->token.column == expected_column);
 }
 
-static AstNode* parse_source(const char *source)
+static AstNode* parse_source(const char* source)
 {
     Lexer lexer;
     lexer_init(&lexer, source, strlen(source));
@@ -35,14 +35,14 @@ static AstNode* parse_source(const char *source)
     return parser_parse(&parser);
 }
 
-static void expect_integer(const AstNode *node, uintmax_t expected_value)
+static void expect_integer(const AstNode* node, uintmax_t expected_value)
 {
     assert(node != NULL);
     assert(node->type == AST_INTEGER);
     assert(node->data.value == expected_value);
 }
 
-static void expect_binary(const AstNode *node, AstOperator expected_op)
+static void expect_binary(const AstNode* node, AstOperator expected_op)
 {
     assert(node != NULL);
     assert(node->type == AST_BINARY);
@@ -51,7 +51,7 @@ static void expect_binary(const AstNode *node, AstOperator expected_op)
     assert(node->data.binary.right != NULL);
 }
 
-static void expect_unary(const AstNode *node, AstUnaryOperator expected_op)
+static void expect_unary(const AstNode* node, AstUnaryOperator expected_op)
 {
     assert(node != NULL);
     assert(node->type == AST_UNARY);
@@ -59,7 +59,7 @@ static void expect_unary(const AstNode *node, AstUnaryOperator expected_op)
     assert(node->data.unary.operand != NULL);
 }
 
-static void expect_parse_error(const char *source)
+static void expect_parse_error(const char* source)
 {
     fflush(stderr);
 
@@ -74,7 +74,7 @@ static void expect_parse_error(const char *source)
 
     close(null_fd);
 
-    AstNode *node = parse_source(source);
+    AstNode* node = parse_source(source);
     assert(node == NULL);
 
     fflush(stderr);
@@ -86,7 +86,7 @@ static void expect_parse_error(const char *source)
 }
 
 static void expect_source_location(
-    const AstNode *node,
+    const AstNode* node,
     size_t expected_line,
     size_t expected_column
 )
@@ -143,7 +143,7 @@ static void test_parser_init_empty(void)
 
 static void test_parse_integer(void)
 {
-    AstNode *root = parse_source("89");
+    AstNode* root = parse_source("89");
 
     expect_integer(root, 89);
 
@@ -152,7 +152,7 @@ static void test_parse_integer(void)
 
 static void test_parse_parenthesized_integer(void)
 {
-    AstNode *root = parse_source("(89)");
+    AstNode* root = parse_source("(89)");
 
     expect_integer(root, 89);
 
@@ -161,7 +161,7 @@ static void test_parse_parenthesized_integer(void)
 
 static void test_parse_nested_parentheses(void)
 {
-    AstNode *root = parse_source("((89))");
+    AstNode* root = parse_source("((89))");
 
     expect_integer(root, 89);
 
@@ -170,7 +170,7 @@ static void test_parse_nested_parentheses(void)
 
 static void test_parse_addition(void)
 {
-    AstNode *root = parse_source("1 + 2");
+    AstNode* root = parse_source("1 + 2");
 
     expect_binary(root, AST_OP_ADD);
 
@@ -182,7 +182,7 @@ static void test_parse_addition(void)
 
 static void test_parse_subtraction(void)
 {
-    AstNode *root = parse_source("5 - 3");
+    AstNode* root = parse_source("5 - 3");
 
     expect_binary(root, AST_OP_SUBTRACT);
 
@@ -194,7 +194,7 @@ static void test_parse_subtraction(void)
 
 static void test_parse_multiplication(void)
 {
-    AstNode *root = parse_source("2 * 3");
+    AstNode* root = parse_source("2 * 3");
 
     expect_binary(root, AST_OP_MULTIPLY);
 
@@ -206,7 +206,7 @@ static void test_parse_multiplication(void)
 
 static void test_parse_division(void)
 {
-    AstNode *root = parse_source("8 / 2");
+    AstNode* root = parse_source("8 / 2");
 
     expect_binary(root, AST_OP_DIVIDE);
 
@@ -218,7 +218,7 @@ static void test_parse_division(void)
 
 static void test_parse_unary_negation(void)
 {
-    AstNode *root = parse_source("-42");
+    AstNode* root = parse_source("-42");
 
     expect_unary(root, AST_UNARY_OP_NEGATE);
     expect_integer(root->data.unary.operand, 42);
@@ -228,7 +228,7 @@ static void test_parse_unary_negation(void)
 
 static void test_parse_unary_plus(void)
 {
-    AstNode *root = parse_source("+42");
+    AstNode* root = parse_source("+42");
 
     expect_unary(root, AST_UNARY_OP_PLUS);
     expect_integer(root->data.unary.operand, 42);
@@ -238,11 +238,11 @@ static void test_parse_unary_plus(void)
 
 static void test_parse_double_negation(void)
 {
-    AstNode *root = parse_source("--42");
+    AstNode* root = parse_source("--42");
 
     expect_unary(root, AST_UNARY_OP_NEGATE);
 
-    AstNode *operand = root->data.unary.operand;
+    AstNode* operand = root->data.unary.operand;
 
     expect_unary(operand, AST_UNARY_OP_NEGATE);
     expect_integer(operand->data.unary.operand, 42);
@@ -252,11 +252,11 @@ static void test_parse_double_negation(void)
 
 static void test_parse_mixed_unary_operators(void)
 {
-    AstNode *root = parse_source("+-42");
+    AstNode* root = parse_source("+-42");
 
     expect_unary(root, AST_UNARY_OP_PLUS);
 
-    AstNode *operand = root->data.unary.operand;
+    AstNode* operand = root->data.unary.operand;
 
     expect_unary(operand, AST_UNARY_OP_NEGATE);
     expect_integer(operand->data.unary.operand, 42);
@@ -266,11 +266,11 @@ static void test_parse_mixed_unary_operators(void)
 
 static void test_parse_parenthesized_unary(void)
 {
-    AstNode *root = parse_source("-(-5)");
+    AstNode* root = parse_source("-(-5)");
 
     expect_unary(root, AST_UNARY_OP_NEGATE);
 
-    AstNode *operand = root->data.unary.operand;
+    AstNode* operand = root->data.unary.operand;
 
     expect_unary(operand, AST_UNARY_OP_NEGATE);
     expect_integer(operand->data.unary.operand, 5);
@@ -280,14 +280,14 @@ static void test_parse_parenthesized_unary(void)
 
 static void test_parse_triple_negation(void)
 {
-    AstNode *root = parse_source("-(-(-5))");
+    AstNode* root = parse_source("-(-(-5))");
 
     expect_unary(root, AST_UNARY_OP_NEGATE);
 
-    AstNode *second = root->data.unary.operand;
+    AstNode* second = root->data.unary.operand;
     expect_unary(second, AST_UNARY_OP_NEGATE);
 
-    AstNode *third = second->data.unary.operand;
+    AstNode* third = second->data.unary.operand;
     expect_unary(third, AST_UNARY_OP_NEGATE);
 
     expect_integer(third->data.unary.operand, 5);
@@ -297,13 +297,13 @@ static void test_parse_triple_negation(void)
 
 static void test_parse_unary_right_operand(void)
 {
-    AstNode *root = parse_source("2 * -3");
+    AstNode* root = parse_source("2 * -3");
 
     expect_binary(root, AST_OP_MULTIPLY);
 
     expect_integer(root->data.binary.left, 2);
 
-    AstNode *right = root->data.binary.right;
+    AstNode* right = root->data.binary.right;
 
     expect_unary(right, AST_UNARY_OP_NEGATE);
     expect_integer(right->data.unary.operand, 3);
@@ -313,11 +313,11 @@ static void test_parse_unary_right_operand(void)
 
 static void test_parse_unary_left_operand(void)
 {
-    AstNode *root = parse_source("-2 * 3");
+    AstNode* root = parse_source("-2 * 3");
 
     expect_binary(root, AST_OP_MULTIPLY);
 
-    AstNode *left = root->data.binary.left;
+    AstNode* left = root->data.binary.left;
 
     expect_unary(left, AST_UNARY_OP_NEGATE);
     expect_integer(left->data.unary.operand, 2);
@@ -329,13 +329,13 @@ static void test_parse_unary_left_operand(void)
 
 static void test_parse_unary_with_addition(void)
 {
-    AstNode *root = parse_source("1 + -2");
+    AstNode* root = parse_source("1 + -2");
 
     expect_binary(root, AST_OP_ADD);
 
     expect_integer(root->data.binary.left, 1);
 
-    AstNode *right = root->data.binary.right;
+    AstNode* right = root->data.binary.right;
 
     expect_unary(right, AST_UNARY_OP_NEGATE);
     expect_integer(right->data.unary.operand, 2);
@@ -345,11 +345,11 @@ static void test_parse_unary_with_addition(void)
 
 static void test_parse_unary_with_binary_operand(void)
 {
-    AstNode *root = parse_source("-(1 + 2)");
+    AstNode* root = parse_source("-(1 + 2)");
 
     expect_unary(root, AST_UNARY_OP_NEGATE);
 
-    AstNode *operand = root->data.unary.operand;
+    AstNode* operand = root->data.unary.operand;
 
     expect_binary(operand, AST_OP_ADD);
 
@@ -361,13 +361,13 @@ static void test_parse_unary_with_binary_operand(void)
 
 static void test_parse_operator_precedence(void)
 {
-    AstNode *root = parse_source("1 + 2 * 3");
+    AstNode* root = parse_source("1 + 2 * 3");
 
     expect_binary(root, AST_OP_ADD);
 
     expect_integer(root->data.binary.left, 1);
 
-    AstNode *right = root->data.binary.right;
+    AstNode* right = root->data.binary.right;
 
     expect_binary(right, AST_OP_MULTIPLY);
 
@@ -379,11 +379,11 @@ static void test_parse_operator_precedence(void)
 
 static void test_parse_parentheses_override_precedence(void)
 {
-    AstNode *root = parse_source("(1 + 2) * 3");
+    AstNode* root = parse_source("(1 + 2) * 3");
 
     expect_binary(root, AST_OP_MULTIPLY);
 
-    AstNode *left = root->data.binary.left;
+    AstNode* left = root->data.binary.left;
 
     expect_binary(left, AST_OP_ADD);
 
@@ -397,13 +397,13 @@ static void test_parse_parentheses_override_precedence(void)
 
 static void test_parse_nested_expression(void)
 {
-    AstNode *root = parse_source("(1 + (2 * 3))");
+    AstNode* root = parse_source("(1 + (2 * 3))");
 
     expect_binary(root, AST_OP_ADD);
 
     expect_integer(root->data.binary.left, 1);
 
-    AstNode *right = root->data.binary.right;
+    AstNode* right = root->data.binary.right;
 
     expect_binary(right, AST_OP_MULTIPLY);
 
@@ -415,11 +415,11 @@ static void test_parse_nested_expression(void)
 
 static void test_parse_left_associative_subtraction(void)
 {
-    AstNode *root = parse_source("10 - 3 - 2");
+    AstNode* root = parse_source("10 - 3 - 2");
 
     expect_binary(root, AST_OP_SUBTRACT);
 
-    AstNode *left = root->data.binary.left;
+    AstNode* left = root->data.binary.left;
 
     expect_binary(left, AST_OP_SUBTRACT);
 
@@ -433,11 +433,11 @@ static void test_parse_left_associative_subtraction(void)
 
 static void test_parse_left_associative_division(void)
 {
-    AstNode *root = parse_source("20 / 5 / 2");
+    AstNode* root = parse_source("20 / 5 / 2");
 
     expect_binary(root, AST_OP_DIVIDE);
 
-    AstNode *left = root->data.binary.left;
+    AstNode* left = root->data.binary.left;
 
     expect_binary(left, AST_OP_DIVIDE);
 
@@ -455,7 +455,7 @@ static void test_parse_int_max(void)
 
     snprintf(source, sizeof(source), "%d", INT_MAX);
 
-    AstNode *root = parse_source(source);
+    AstNode* root = parse_source(source);
 
     expect_integer(root, INT_MAX);
 
@@ -470,7 +470,7 @@ static void test_parse_above_int_max(void)
 
     snprintf(source, sizeof(source), "%" PRIuMAX, value);
 
-    AstNode *root = parse_source(source);
+    AstNode* root = parse_source(source);
 
     expect_integer(root, value);
 
@@ -485,7 +485,7 @@ static void test_parse_int_min(void)
 
     snprintf(source, sizeof(source), "-%" PRIuMAX, magnitude);
 
-    AstNode *root = parse_source(source);
+    AstNode* root = parse_source(source);
 
     assert(root != NULL);
     assert(root->type == AST_UNARY);
@@ -502,7 +502,7 @@ static void test_parse_uintmax_max(void)
 
     snprintf(source, sizeof(source), "%" PRIuMAX, UINTMAX_MAX);
 
-    AstNode *root = parse_source(source);
+    AstNode* root = parse_source(source);
 
     expect_integer(root, UINTMAX_MAX);
 
@@ -570,22 +570,22 @@ static void test_parse_missing_unary_operand_after_division(void)
 
 static void test_parse_source_locations(void)
 {
-    AstNode *root = parse_source("10 * 20 / 5 + 3 - 1");
+    AstNode* root = parse_source("10 * 20 / 5 + 3 - 1");
 
     expect_binary(root, AST_OP_SUBTRACT);
     expect_source_location(root, 1, 17);
 
-    AstNode *addition = root->data.binary.left;
+    AstNode* addition = root->data.binary.left;
 
     expect_binary(addition, AST_OP_ADD);
     expect_source_location(addition, 1, 13);
 
-    AstNode *division = addition->data.binary.left;
+    AstNode* division = addition->data.binary.left;
 
     expect_binary(division, AST_OP_DIVIDE);
     expect_source_location(division, 1, 9);
 
-    AstNode *multiplication = division->data.binary.left;
+    AstNode* multiplication = division->data.binary.left;
 
     expect_binary(multiplication, AST_OP_MULTIPLY);
     expect_source_location(multiplication, 1, 4);
@@ -610,12 +610,12 @@ static void test_parse_source_locations(void)
 
 static void test_parse_unary_source_location(void)
 {
-    AstNode *root = parse_source("\n  -42");
+    AstNode* root = parse_source("\n  -42");
 
     expect_unary(root, AST_UNARY_OP_NEGATE);
     expect_source_location(root, 2, 3);
 
-    AstNode *operand = root->data.unary.operand;
+    AstNode* operand = root->data.unary.operand;
 
     expect_integer(operand, 42);
     expect_source_location(operand, 2, 4);
