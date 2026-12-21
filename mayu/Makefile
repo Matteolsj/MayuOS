@@ -15,7 +15,7 @@ MAYU_HEADERS := $(wildcard src/*.h)
 TEST_SOURCES := $(wildcard tests/*.c)
 LIB_SOURCES := $(filter-out src/main.c,$(MAYU_SOURCES))
 
-.PHONY: all run test clean
+.PHONY: all run test integration-test clean
 
 all: $(MAYUC)
 
@@ -28,11 +28,17 @@ $(TEST_RUNNER): $(TEST_SOURCES) $(LIB_SOURCES) $(MAYU_HEADERS) | $(BUILD_DIR)
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
 
-run: all
-	./$(MAYUC)
+SOURCE ?= examples/first.mayu
 
-test: $(TEST_RUNNER)
+run: all
+	./$(MAYUC) $(SOURCE)
+
+test: $(TEST_RUNNER) all
 	./$(TEST_RUNNER)
+	./tests/integration_test.sh ./$(MAYUC)
+
+integration-test: all
+	./tests/integration_test.sh ./$(MAYUC)
 
 clean:
 	rm -rf $(BUILD_DIR)
